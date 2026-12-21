@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ParcelRate – Shipping-Rate Calculator</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 30px; color: #222; }
+  h1 { margin-bottom: 4px; }
+  .box { display: inline-block; vertical-align: top; margin-right: 30px; }
+  label { display: block; margin-top: 10px; }
+  input, select { padding: 5px; width: 200px; }
+  .dims input { width: 60px; }
+  button { margin-top: 14px; padding: 8px 16px; }
+  pre { background: #f2f2f2; padding: 12px; border: 1px solid #ccc; }
+  table { border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #999; padding: 6px 12px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>ParcelRate</h1>
+<p>Courier shipping-rate calculator</p>
+
+<div class="box">
+  <label>Weight (kg) <br><input id="weight" type="number" step="0.01" value="1.2"></label>
+  <label>Zone <br>
+    <select id="zone"><option>LOCAL</option><option>STATE</option><option selected>NATIONAL</option></select>
+  </label>
+  <label class="dims">L × B × H (cm, optional)<br>
+    <input id="l" type="number"> <input id="b" type="number"> <input id="h" type="number">
+  </label>
+  <label><input id="express" type="checkbox" style="width:auto" checked> Express</label>
+  <button onclick="calculate()">Calculate</button>
+  <pre id="output"></pre>
+</div>
+
+<div class="box">
+  <h3>Outputs for different weights and zones</h3>
+  <table id="results">
+    <tr><th>Weight</th><th>Zone</th><th>Dims (cm)</th><th>Express</th><th>Charge</th></tr>
+  </table>
+</div>
+
+<script src="src/parcelrate.js"></script>
+<script>
+  function calculate() {
+    const weight = parseFloat(document.getElementById("weight").value);
+    const zone = document.getElementById("zone").value;
+    const l = parseFloat(document.getElementById("l").value);
+    const b = parseFloat(document.getElementById("b").value);
+    const h = parseFloat(document.getElementById("h").value);
+    const dims = l && b && h ? { l: l, b: b, h: h } : null;
+    const express = document.getElementById("express").checked;
+    try {
+      const charge = getShippingCharge(weight, zone, dims, express);
+      document.getElementById("output").textContent = formatReceipt("COUNTER", weight, zone, express, charge);
+    } catch (err) {
+      document.getElementById("output").textContent = "Error: " + err.message;
+    }
+  }
+
+  const samples = [
+    [0.4, "LOCAL", null, false],
+    [1.3, "STATE", null, false],
+    [2.0, "NATIONAL", null, true],
+    [0.8, "LOCAL", { l: 40, b: 30, h: 20 }, false],
+    [5.2, "NATIONAL", { l: 30, b: 20, h: 10 }, true],
+  ];
+  const table = document.getElementById("results");
+  samples.forEach(function (s) {
+    const charge = getShippingCharge(s[0], s[1], s[2], s[3]);
+    const dims = s[2] ? s[2].l + "×" + s[2].b + "×" + s[2].h : "-";
+    table.innerHTML += "<tr><td>" + s[0] + " kg</td><td>" + s[1] + "</td><td>" + dims +
+      "</td><td>" + (s[3] ? "Yes" : "No") + "</td><td>₹" + charge.toFixed(2) + "</td></tr>";
+  });
+
+  calculate();
+</script>
+</body>
+</html>
